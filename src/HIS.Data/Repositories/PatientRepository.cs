@@ -8,13 +8,18 @@ public class PatientRepository(IDbConnectionFactory dbFactory)
     public async Task<IEnumerable<Patient>> SearchAsync(string keyword)
     {
         using var conn = dbFactory.CreateConnection();
+        var trimmed = keyword?.Trim() ?? string.Empty;
         const string sql = """
             SELECT TOP 50 PatientId, ChartNo, PatientName, BirthDate, Gender, SsnMasked, Phone, Address, InsuranceType
             FROM dbo.Patients
-            WHERE ChartNo LIKE @Kw OR PatientName LIKE @Kw OR Phone LIKE @Kw
+            WHERE ChartNo LIKE @PrefixKw OR PatientName LIKE @Kw OR Phone LIKE @Kw
             ORDER BY PatientId DESC
             """;
-        return await conn.QueryAsync<Patient>(sql, new { Kw = $"%{keyword}%" });
+        return await conn.QueryAsync<Patient>(sql, new
+        {
+            PrefixKw = $"{trimmed}%",
+            Kw = $"%{trimmed}%"
+        });
     }
 
     public async Task<int> InsertAsync(Patient patient)

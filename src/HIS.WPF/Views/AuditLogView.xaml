@@ -57,17 +57,25 @@
             </DockPanel>
         </Border>
 
-        <!-- 감사 로그 목록 -->
-        <DataGrid Grid.Row="2" ItemsSource="{Binding AuditLogs}" AutoGenerateColumns="False" IsReadOnly="True"
-                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="일시" Binding="{Binding CreatedAt, StringFormat=yyyy-MM-dd HH:mm:ss}" Width="145"/>
-                <DataGridTextColumn Header="사용자" Binding="{Binding UserName}" Width="100"/>
-                <DataGridTextColumn Header="행위" Binding="{Binding ActionType}" Width="80"/>
-                <DataGridTextColumn Header="모듈" Binding="{Binding TargetModule}" Width="110"/>
-                <DataGridTextColumn Header="환자ID" Binding="{Binding TargetPatientId}" Width="70"/>
-                <DataGridTextColumn Header="상세 내용" Binding="{Binding Detail}" Width="*"/>
-            </DataGrid.Columns>
-        </DataGrid>
+        <!-- 감사 로그 목록 & 페이징 -->
+        <DockPanel Grid.Row="2">
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                <Button Content="◀ 이전" Command="{Binding PrevPageCommand}" IsEnabled="{Binding CanGoPrev}" Padding="10,4" Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding PageInfoText}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,8,0"/>
+                <Button Content="다음 ▶" Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" Padding="10,4"/>
+            </StackPanel>
+
+            <DataGrid ItemsSource="{Binding AuditLogs}" AutoGenerateColumns="False" IsReadOnly="True"
+                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="일시" Binding="{Binding CreatedAt, StringFormat=yyyy-MM-dd HH:mm:ss}" Width="145"/>
+                    <DataGridTextColumn Header="사용자" Binding="{Binding UserName}" Width="100"/>
+                    <DataGridTextColumn Header="행위" Binding="{Binding ActionType}" Width="80"/>
+                    <DataGridTextColumn Header="모듈" Binding="{Binding TargetModule}" Width="110"/>
+                    <DataGridTextColumn Header="환자ID" Binding="{Binding TargetPatientId}" Width="70"/>
+                    <DataGridTextColumn Header="상세 내용" Binding="{Binding Detail}" Width="*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
     </Grid>
 </UserControl>

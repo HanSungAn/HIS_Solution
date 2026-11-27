@@ -46,7 +46,7 @@
         </Border>
 
         <!-- 하단 상태바 -->
-        <Border DockPanel.Dock="Bottom" Background="#E2E8F0" Padding="12,6">
+        <Border DockPanel.Dock="Bottom" Background="#E2E8F0" Padding="12,6" Height="10">
             <TextBlock Text="{Binding StatusMessage}" Foreground="#334155" FontSize="12"/>
         </Border>
 

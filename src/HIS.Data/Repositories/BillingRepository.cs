@@ -1,4 +1,5 @@
 using Dapper;
+using HIS.Core.Common;
 using HIS.Core.Entities;
 
 namespace HIS.Data.Repositories;
@@ -62,6 +63,75 @@ public class BillingRepository(IDbConnectionFactory dbFactory)
         return paymentId;
     }
 
+    public async Task<PaymentHistoryPageResult> GetPaymentHistoriesPagedAsync(
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        string? keyword = null,
+        string? payMethod = null,
+        int page = 1,
+        int pageSize = 50)
+    {
+        using var conn = dbFactory.CreateConnection();
+        const string sql = """
+            SELECT COUNT(*) AS TotalCount,
+                   ISNULL(SUM(h.TotalAmount), 0) AS SumTotalAmount,
+                   ISNULL(SUM(h.CoveredAmount), 0) AS SumCoveredAmount,
+                   ISNULL(SUM(h.NonCoveredAmount), 0) AS SumNonCoveredAmount,
+                   ISNULL(SUM(h.PatientPaidAmount), 0) AS SumPatientPaidAmount
+            FROM dbo.PaymentHistories h
+            INNER JOIN dbo.Patients p ON h.PatientId = p.PatientId
+            WHERE (@FromDate IS NULL OR h.OccurredAt >= @FromDate)
+              AND (@ToDate IS NULL OR h.OccurredAt < DATEADD(DAY, 1, @ToDate))
+              AND (@Kw IS NULL OR h.ReceiptNo LIKE @PrefixKw OR p.ChartNo LIKE @PrefixKw OR p.PatientName LIKE @Kw)
+              AND (@PayMethod IS NULL OR h.PayMethod = @PayMethod);
+
+            SELECT h.HistoryId, h.PaymentId, h.VisitId, h.PatientId, h.ActionType, h.ReceiptNo,
+                   h.TotalAmount, h.CoveredAmount, h.NonCoveredAmount, h.PatientPaidAmount,
+                   h.PayMethod, h.CashierId, h.Memo, h.OccurredAt,
+                   p.ChartNo, p.PatientName, p.InsuranceType,
+                   v.DeptCode, v.VisitDate,
+                   doc.UserName AS DoctorName,
+                   cash.UserName AS CashierName
+            FROM dbo.PaymentHistories h
+            INNER JOIN dbo.Patients p ON h.PatientId = p.PatientId
+            INNER JOIN dbo.Visits v ON h.VisitId = v.VisitId
+            INNER JOIN dbo.Users doc ON v.DoctorId = doc.UserId
+            INNER JOIN dbo.Users cash ON h.CashierId = cash.UserId
+            WHERE (@FromDate IS NULL OR h.OccurredAt >= @FromDate)
+              AND (@ToDate IS NULL OR h.OccurredAt < DATEADD(DAY, 1, @ToDate))
+              AND (@Kw IS NULL OR h.ReceiptNo LIKE @PrefixKw OR p.ChartNo LIKE @PrefixKw OR p.PatientName LIKE @Kw)
+              AND (@PayMethod IS NULL OR h.PayMethod = @PayMethod)
+            ORDER BY h.OccurredAt DESC, h.HistoryId DESC
+            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            """;
+
+        var trimmed = string.IsNullOrWhiteSpace(keyword) ? null : keyword.Trim();
+        var trimmedMethod = string.IsNullOrWhiteSpace(payMethod) || payMethod == "전체" ? null : payMethod;
+        var safePage = Math.Max(1, page);
+
+        using var multi = await conn.QueryMultipleAsync(sql, new
+        {
+            FromDate = fromDate?.Date,
+            ToDate = toDate?.Date,
+            PrefixKw = trimmed is null ? null : $"{trimmed}%",
+            Kw = trimmed is null ? null : $"%{trimmed}%",
+            PayMethod = trimmedMethod,
+            Offset = (safePage - 1) * pageSize,
+            PageSize = pageSize
+        });
+
+        var summary = await multi.ReadSingleAsync<(int TotalCount, decimal SumTotalAmount, decimal SumCoveredAmount, decimal SumNonCoveredAmount, decimal SumPatientPaidAmount)>();
+        var items = (await multi.ReadAsync<PaymentHistory>()).ToList();
+
+        return new PaymentHistoryPageResult(
+            items,
+            summary.TotalCount,
+            summary.SumTotalAmount,
+            summary.SumCoveredAmount,
+            summary.SumNonCoveredAmount,
+            summary.SumPatientPaidAmount);
+    }
+
     public async Task<IEnumerable<PaymentHistory>> GetPaymentHistoriesAsync(
         DateTime? fromDate = null,
         DateTime? toDate = null,
@@ -70,7 +140,7 @@ public class BillingRepository(IDbConnectionFactory dbFactory)
     {
         using var conn = dbFactory.CreateConnection();
         const string sql = """
-            SELECT TOP 500
+            SELECT TOP 10000
                    h.HistoryId, h.PaymentId, h.VisitId, h.PatientId, h.ActionType, h.ReceiptNo,
                    h.TotalAmount, h.CoveredAmount, h.NonCoveredAmount, h.PatientPaidAmount,
                    h.PayMethod, h.CashierId, h.Memo, h.OccurredAt,
@@ -85,19 +155,20 @@ public class BillingRepository(IDbConnectionFactory dbFactory)
             INNER JOIN dbo.Users cash ON h.CashierId = cash.UserId
             WHERE (@FromDate IS NULL OR h.OccurredAt >= @FromDate)
               AND (@ToDate IS NULL OR h.OccurredAt < DATEADD(DAY, 1, @ToDate))
-              AND (@Kw IS NULL OR p.ChartNo LIKE @Kw OR p.PatientName LIKE @Kw OR h.ReceiptNo LIKE @Kw)
+              AND (@Kw IS NULL OR h.ReceiptNo LIKE @PrefixKw OR p.ChartNo LIKE @PrefixKw OR p.PatientName LIKE @Kw)
               AND (@PayMethod IS NULL OR h.PayMethod = @PayMethod)
             ORDER BY h.OccurredAt DESC, h.HistoryId DESC
             """;
 
-        var trimmedKw = string.IsNullOrWhiteSpace(keyword) ? null : $"%{keyword.Trim()}%";
+        var trimmed = string.IsNullOrWhiteSpace(keyword) ? null : keyword.Trim();
         var trimmedMethod = string.IsNullOrWhiteSpace(payMethod) || payMethod == "전체" ? null : payMethod;
 
         return await conn.QueryAsync<PaymentHistory>(sql, new
         {
             FromDate = fromDate?.Date,
             ToDate = toDate?.Date,
-            Kw = trimmedKw,
+            PrefixKw = trimmed is null ? null : $"{trimmed}%",
+            Kw = trimmed is null ? null : $"%{trimmed}%",
             PayMethod = trimmedMethod
         });
     }

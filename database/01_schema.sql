@@ -210,3 +210,15 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PaymentHistories_OccurredAt' AND object_id = OBJECT_ID(N'dbo.PaymentHistories'))
 CREATE INDEX IX_PaymentHistories_OccurredAt ON dbo.PaymentHistories (OccurredAt DESC);
 GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Patients_PatientName' AND object_id = OBJECT_ID(N'dbo.Patients'))
+CREATE INDEX IX_Patients_PatientName ON dbo.Patients (PatientName);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Visits_VisitDate' AND object_id = OBJECT_ID(N'dbo.Visits'))
+CREATE INDEX IX_Visits_VisitDate ON dbo.Visits (VisitDate);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_AuditLogs_CreatedAt' AND object_id = OBJECT_ID(N'dbo.AuditLogs'))
+CREATE INDEX IX_AuditLogs_CreatedAt ON dbo.AuditLogs (CreatedAt DESC);
+GO

@@ -52,28 +52,35 @@
                 <ColumnDefinition Width="1*"/>
             </Grid.ColumnDefinitions>
 
-            <DataGrid Grid.Column="0"
-                      ItemsSource="{Binding PaymentHistories}"
-                      SelectedItem="{Binding SelectedHistory}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      SelectionMode="Single"
-                      HorizontalScrollBarVisibility="Auto"
-                      VerticalScrollBarVisibility="Auto">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="수납일시" Binding="{Binding OccurredAt, StringFormat=yyyy-MM-dd HH:mm}" Width="125"/>
-                    <DataGridTextColumn Header="영수증번호" Binding="{Binding ReceiptNo}" Width="135"/>
-                    <DataGridTextColumn Header="구분" Binding="{Binding ActionType}" Width="65"/>
-                    <DataGridTextColumn Header="차트번호" Binding="{Binding ChartNo}" Width="90"/>
-                    <DataGridTextColumn Header="환자명" Binding="{Binding PatientName}" Width="80"/>
-                    <DataGridTextColumn Header="보험" Binding="{Binding InsuranceType}" Width="55"/>
-                    <DataGridTextColumn Header="총진료비" Binding="{Binding TotalAmount, StringFormat=N0}" Width="85"/>
-                    <DataGridTextColumn Header="본인부담금" Binding="{Binding PatientPaidAmount, StringFormat=N0}" Width="90"/>
-                    <DataGridTextColumn Header="결제수단" Binding="{Binding PayMethod}" Width="75"/>
-                    <DataGridTextColumn Header="수납자" Binding="{Binding CashierName}" Width="75"/>
-                    <DataGridTextColumn Header="비고" Binding="{Binding Memo}" Width="Auto" MinWidth="180"/>
-                </DataGrid.Columns>
-            </DataGrid>
+            <DockPanel Grid.Column="0">
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                    <Button Content="◀ 이전" Command="{Binding PrevPageCommand}" IsEnabled="{Binding CanGoPrev}" Padding="10,4" Margin="0,0,8,0"/>
+                    <TextBlock Text="{Binding PageInfoText}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,8,0"/>
+                    <Button Content="다음 ▶" Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" Padding="10,4"/>
+                </StackPanel>
+
+                <DataGrid ItemsSource="{Binding PaymentHistories}"
+                          SelectedItem="{Binding SelectedHistory}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          SelectionMode="Single"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="수납일시" Binding="{Binding OccurredAt, StringFormat=yyyy-MM-dd HH:mm}" Width="125"/>
+                        <DataGridTextColumn Header="영수증번호" Binding="{Binding ReceiptNo}" Width="135"/>
+                        <DataGridTextColumn Header="구분" Binding="{Binding ActionType}" Width="65"/>
+                        <DataGridTextColumn Header="차트번호" Binding="{Binding ChartNo}" Width="90"/>
+                        <DataGridTextColumn Header="환자명" Binding="{Binding PatientName}" Width="80"/>
+                        <DataGridTextColumn Header="보험" Binding="{Binding InsuranceType}" Width="55"/>
+                        <DataGridTextColumn Header="총진료비" Binding="{Binding TotalAmount, StringFormat=N0}" Width="85"/>
+                        <DataGridTextColumn Header="본인부담금" Binding="{Binding PatientPaidAmount, StringFormat=N0}" Width="90"/>
+                        <DataGridTextColumn Header="결제수단" Binding="{Binding PayMethod}" Width="75"/>
+                        <DataGridTextColumn Header="수납자" Binding="{Binding CashierName}" Width="75"/>
+                        <DataGridTextColumn Header="비고" Binding="{Binding Memo}" Width="Auto" MinWidth="180"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
 
             <GroupBox Grid.Column="2" Header="선택 수납 내역 상세" Padding="12">
                 <Grid>

@@ -1,3 +1,4 @@
+using HIS.Core.Common;
 using HIS.Core.Entities;
 using HIS.Data.Repositories;
 
@@ -57,6 +58,15 @@ public class BillingService(
             $"수납 완료: {payment.PatientPaidAmount:N0}원 ({payMethod}, VisitId={visit.VisitId})");
         return paymentId;
     }
+
+    public Task<PaymentHistoryPageResult> GetPaymentHistoriesPagedAsync(
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        string? keyword = null,
+        string? payMethod = null,
+        int page = 1,
+        int pageSize = 50)
+        => billingRepo.GetPaymentHistoriesPagedAsync(fromDate, toDate, keyword, payMethod, page, pageSize);
 
     public Task<IEnumerable<PaymentHistory>> GetPaymentHistoriesAsync(
         DateTime? fromDate = null,

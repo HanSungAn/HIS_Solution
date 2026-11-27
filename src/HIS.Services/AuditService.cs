@@ -1,3 +1,4 @@
+using HIS.Core.Common;
 using HIS.Core.Entities;
 using HIS.Data.Repositories;
 
@@ -24,10 +25,12 @@ public class AuditService(AuditLogRepository repo, SessionContext session)
 
     public Task<IEnumerable<AuditLog>> GetRecentAsync(int top = 100) => repo.GetRecentAsync(top);
 
-    public Task<IEnumerable<AuditLog>> SearchAsync(
+    public Task<PagedResult<AuditLog>> SearchPagedAsync(
         DateTime? fromDate = null,
         DateTime? toDate = null,
         string? actionType = null,
-        string? keyword = null)
-        => repo.SearchAsync(fromDate, toDate, actionType, keyword);
+        string? keyword = null,
+        int page = 1,
+        int pageSize = 50)
+        => repo.SearchPagedAsync(fromDate, toDate, actionType, keyword, page, pageSize);
 }

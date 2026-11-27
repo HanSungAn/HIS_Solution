@@ -82,8 +82,17 @@ public class PaymentHistoryViewModel : ViewModelBase
         set => SetValue(value);
     }
 
+    private const int PageSize = 50;
+    public int CurrentPage { get => GetValue<int>(); set => SetValue(value); }
+    public int TotalPages { get => GetValue<int>(); set => SetValue(value); }
+    public string PageInfoText { get => GetValue<string>(); set => SetValue(value); }
+    public bool CanGoPrev { get => GetValue<bool>(); set => SetValue(value); }
+    public bool CanGoNext { get => GetValue<bool>(); set => SetValue(value); }
+
     public AsyncCommand SearchCommand { get; }
     public AsyncCommand ResetFilterCommand { get; }
+    public AsyncCommand PrevPageCommand { get; }
+    public AsyncCommand NextPageCommand { get; }
     public AsyncCommand ExportExcelCommand { get; }
 
     public event Func<Task>? ExportCompleted;
@@ -97,28 +106,54 @@ public class PaymentHistoryViewModel : ViewModelBase
         FromDate = DateTime.Today.AddDays(-30);
         ToDate = DateTime.Today;
         SelectedPayMethod = "전체";
+        CurrentPage = 1;
+        TotalPages = 1;
+        PageInfoText = "1 / 1 페이지";
 
-        SearchCommand = new AsyncCommand(SearchAsync);
+        SearchCommand = new AsyncCommand(() => { CurrentPage = 1; return SearchAsync(); });
         ResetFilterCommand = new AsyncCommand(ResetFilterAsync);
+        PrevPageCommand = new AsyncCommand(PrevPageAsync);
+        NextPageCommand = new AsyncCommand(NextPageAsync);
         ExportExcelCommand = new AsyncCommand(ExportToExcelAsync);
     }
 
     public async Task SearchAsync()
     {
-        var items = (await _billing.GetPaymentHistoriesAsync(FromDate, ToDate, Keyword, SelectedPayMethod)).ToList();
+        var result = await _billing.GetPaymentHistoriesPagedAsync(
+            FromDate, ToDate, Keyword, SelectedPayMethod, CurrentPage, PageSize);
 
         PaymentHistories.Clear();
-        foreach (var item in items)
+        foreach (var item in result.Items)
             PaymentHistories.Add(item);
 
-        TotalCount = items.Count;
-        SumTotalAmount = items.Sum(x => x.TotalAmount);
-        SumCoveredAmount = items.Sum(x => x.CoveredAmount);
-        SumNonCoveredAmount = items.Sum(x => x.NonCoveredAmount);
-        SumPatientPaidAmount = items.Sum(x => x.PatientPaidAmount);
+        TotalCount = result.TotalCount;
+        SumTotalAmount = result.SumTotalAmount;
+        SumCoveredAmount = result.SumCoveredAmount;
+        SumNonCoveredAmount = result.SumNonCoveredAmount;
+        SumPatientPaidAmount = result.SumPatientPaidAmount;
 
-        if (SelectedHistory is null || items.All(x => x.HistoryId != SelectedHistory.HistoryId))
+        TotalPages = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+        if (CurrentPage > TotalPages) CurrentPage = TotalPages;
+        PageInfoText = $"{CurrentPage} / {TotalPages} 페이지 (총 {TotalCount:N0}건)";
+        CanGoPrev = CurrentPage > 1;
+        CanGoNext = CurrentPage < TotalPages;
+
+        if (SelectedHistory is null || result.Items.All(x => x.HistoryId != SelectedHistory.HistoryId))
             SelectedHistory = PaymentHistories.FirstOrDefault();
+    }
+
+    private async Task PrevPageAsync()
+    {
+        if (CurrentPage <= 1) return;
+        CurrentPage--;
+        await SearchAsync();
+    }
+
+    private async Task NextPageAsync()
+    {
+        if (CurrentPage >= TotalPages) return;
+        CurrentPage++;
+        await SearchAsync();
     }
 
     private async Task ResetFilterAsync()
@@ -127,6 +162,7 @@ public class PaymentHistoryViewModel : ViewModelBase
         ToDate = DateTime.Today;
         Keyword = string.Empty;
         SelectedPayMethod = "전체";
+        CurrentPage = 1;
         await SearchAsync();
     }
 
@@ -167,6 +203,9 @@ public class PaymentHistoryViewModel : ViewModelBase
 
         if (dialog.ShowDialog() != true) return;
 
+        // 3. 필터 조건 전체 데이터 조회 후 엑셀 생성 (페이징과 무관하게 전체 내보내기)
+        var exportItems = (await _billing.GetPaymentHistoriesAsync(FromDate, ToDate, Keyword, SelectedPayMethod)).ToList();
+
         using var workbook = new XLWorkbook();
         var ws = workbook.Worksheets.Add("수납이력");
 
@@ -187,7 +226,7 @@ public class PaymentHistoryViewModel : ViewModelBase
         }
 
         int row = 2;
-        foreach (var h in PaymentHistories)
+        foreach (var h in exportItems)
         {
             ws.Cell(row, 1).Value = h.OccurredAt;
             ws.Cell(row, 1).Style.DateFormat.Format = "yyyy-MM-dd HH:mm";
@@ -232,7 +271,7 @@ public class PaymentHistoryViewModel : ViewModelBase
         var accountInfo = user is null
             ? "미확인 계정"
             : $"{user.LoginId} ({user.UserName}/{user.Role})";
-        var detail = $"수납 이력 엑셀 다운로드 ({PaymentHistories.Count:N0}건) | 계정: {accountInfo} | 사유: {reason} | 파일: {Path.GetFileName(dialog.FileName)}";
+        var detail = $"수납 이력 엑셀 다운로드 ({exportItems.Count:N0}건) | 계정: {accountInfo} | 사유: {reason} | 파일: {Path.GetFileName(dialog.FileName)}";
 
         await _audit.LogAsync("Export", "PaymentHistory", null, detail);
         if (ExportCompleted is not null) await ExportCompleted.Invoke();
