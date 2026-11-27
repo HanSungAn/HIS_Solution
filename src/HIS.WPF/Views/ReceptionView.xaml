@@ -71,11 +71,13 @@
                     <TextBlock Text="성명" Margin="0,0,0,4"/>
                     <TextBox Text="{Binding NewPatientName}" Height="28" Padding="6,3" Margin="0,0,0,6"/>
                     <TextBlock Text="생년월일" Margin="0,0,0,4"/>
-                    <DatePicker SelectedDate="{Binding NewPatientBirth}" Margin="0,0,0,6"/>
-                    <TextBlock Text="성별 (M/F)" Margin="0,0,0,4"/>
-                    <TextBox Text="{Binding NewPatientGender}" Height="28" Padding="6,3" Margin="0,0,0,6"/>
+                    <DatePicker SelectedDate="{Binding NewPatientBirth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"/>
+                    <TextBlock Text="성별" Margin="0,0,0,4"/>
+                    <ComboBox ItemsSource="{Binding GenderOptions}" SelectedValue="{Binding NewPatientGender}"
+                              SelectedValuePath="Code" DisplayMemberPath="Label" Height="28" Margin="0,0,0,6"/>
                     <TextBlock Text="주민번호 (마스킹 저장)" Margin="0,0,0,4"/>
-                    <TextBox Text="{Binding NewPatientSsn}" Height="28" Padding="6,3" Margin="0,0,0,6"/>
+                    <TextBox Text="{Binding NewPatientSsn, UpdateSourceTrigger=PropertyChanged}" Height="28" Padding="6,3" Margin="0,0,0,6"
+                             ToolTip="앞 6자리 또는 7자리 입력 시 생년월일/성별이 자동 입력됩니다."/>
                     <TextBlock Text="연락처" Margin="0,0,0,4"/>
                     <TextBox Text="{Binding NewPatientPhone}" Height="28" Padding="6,3" Margin="0,0,0,10"/>
                     <Button Content="신환 등록" Command="{Binding RegisterPatientCommand}" Height="34" Background="#1D4ED8" Foreground="White" BorderThickness="0" FontWeight="SemiBold"/>

@@ -1,9 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using DevExpress.Mvvm;
 using HIS.Core.Entities;
 using HIS.Services;
 
 namespace HIS.WPF.ViewModels;
+
+public record GenderOption(string Code, string Label);
 
 /// <summary>
 /// 1. 외래 접수 / 원무 탭 ViewModel
@@ -48,10 +51,16 @@ public class ReceptionViewModel : ViewModelBase
         set => SetValue(value);
     }
 
+    public IReadOnlyList<GenderOption> GenderOptions { get; } =
+    [
+        new("M", "남 (M)"),
+        new("F", "여 (F)")
+    ];
+
     public string NewPatientName { get => GetValue<string>(); set => SetValue(value); }
-    public DateTime NewPatientBirth { get => GetValue<DateTime>(); set => SetValue(value); }
+    public DateTime? NewPatientBirth { get => GetValue<DateTime?>(); set => SetValue(value); }
     public string NewPatientGender { get => GetValue<string>(); set => SetValue(value); }
-    public string NewPatientSsn { get => GetValue<string>(); set => SetValue(value); }
+    public string NewPatientSsn { get => GetValue<string>(); set => SetValue(value, OnNewPatientSsnChanged); }
     public string NewPatientPhone { get => GetValue<string>(); set => SetValue(value); }
     public string ChiefMemo { get => GetValue<string>(); set => SetValue(value); }
 
@@ -68,7 +77,7 @@ public class ReceptionViewModel : ViewModelBase
     {
         _reception = reception;
 
-        NewPatientBirth = new DateTime(1990, 1, 1);
+        NewPatientBirth = null;
         NewPatientGender = "M";
         SelectedSearchField = "전체";
         UpdateSearchToolTip();
@@ -82,6 +91,50 @@ public class ReceptionViewModel : ViewModelBase
     {
         PatientKeyword = string.Empty;
         UpdateSearchToolTip();
+    }
+
+    private void OnNewPatientSsnChanged()
+    {
+        var digits = string.IsNullOrWhiteSpace(NewPatientSsn)
+            ? string.Empty
+            : new string(NewPatientSsn.Where(char.IsDigit).ToArray());
+
+        if (digits.Length < 6)
+        {
+            NewPatientBirth = null;
+            return;
+        }
+
+        if (!int.TryParse(digits[..2], out var yy)) return;
+
+        int century = 1900;
+        if (digits.Length >= 7)
+        {
+            century = digits[6] switch
+            {
+                '3' or '4' or '7' or '8' => 2000,
+                '9' or '0' => 1800,
+                _ => 1900
+            };
+
+            NewPatientGender = digits[6] switch
+            {
+                '1' or '3' or '5' or '7' or '9' => "M",
+                '2' or '4' or '6' or '8' or '0' => "F",
+                _ => NewPatientGender
+            };
+        }
+        else if (yy <= DateTime.Today.Year % 100)
+        {
+            century = 2000;
+        }
+
+        var yyyymmdd = $"{century + yy:D4}{digits[2..6]}";
+        if (DateTime.TryParseExact(yyyymmdd, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var birth))
+        {
+            NewPatientBirth = birth;
+            RaisePropertyChanged(nameof(NewPatientBirth));
+        }
     }
 
     private void UpdateSearchToolTip()
@@ -131,7 +184,7 @@ public class ReceptionViewModel : ViewModelBase
         var patient = new Patient
         {
             PatientName = NewPatientName.Trim(),
-            BirthDate = NewPatientBirth,
+            BirthDate = NewPatientBirth ?? new DateTime(1990, 1, 1),
             Gender = NewPatientGender,
             Phone = NewPatientPhone,
             InsuranceType = "NHI"
@@ -139,6 +192,8 @@ public class ReceptionViewModel : ViewModelBase
         await _reception.RegisterPatientAsync(patient, NewPatientSsn);
         NewPatientName = string.Empty;
         NewPatientSsn = string.Empty;
+        NewPatientBirth = null;
+        NewPatientGender = "M";
         NewPatientPhone = string.Empty;
 
         await SearchPatientsAsync();
