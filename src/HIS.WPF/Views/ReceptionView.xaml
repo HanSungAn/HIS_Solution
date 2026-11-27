@@ -19,7 +19,10 @@
             </Grid.RowDefinitions>
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                <TextBox Text="{Binding PatientKeyword, UpdateSourceTrigger=PropertyChanged}" Width="240" Height="30" Padding="6,4" Margin="0,0,8,0"/>
+                <TextBlock Text="검색 조건:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>
+                <ComboBox ItemsSource="{Binding SearchFields}" SelectedItem="{Binding SelectedSearchField}" Width="95" Height="30" Margin="0,0,6,0"/>
+                <TextBox Text="{Binding PatientKeyword, UpdateSourceTrigger=PropertyChanged}" Width="220" Height="30" Padding="6,4" Margin="0,0,8,0"
+                         ToolTip="{Binding SearchToolTip}"/>
                 <Button Content="환자 검색" Command="{Binding SearchPatientsCommand}" Padding="14,4" Background="#1D4ED8" Foreground="White" BorderThickness="0"/>
             </StackPanel>
 

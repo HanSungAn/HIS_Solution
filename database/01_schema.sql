@@ -215,6 +215,14 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Patients_PatientName'
 CREATE INDEX IX_Patients_PatientName ON dbo.Patients (PatientName);
 GO
 
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Patients_BirthDate' AND object_id = OBJECT_ID(N'dbo.Patients'))
+CREATE INDEX IX_Patients_BirthDate ON dbo.Patients (BirthDate);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Patients_Phone' AND object_id = OBJECT_ID(N'dbo.Patients'))
+CREATE INDEX IX_Patients_Phone ON dbo.Patients (Phone);
+GO
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Visits_VisitDate' AND object_id = OBJECT_ID(N'dbo.Visits'))
 CREATE INDEX IX_Visits_VisitDate ON dbo.Visits (VisitDate);
 GO

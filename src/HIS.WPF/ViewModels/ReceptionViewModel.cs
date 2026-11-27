@@ -12,6 +12,20 @@ public class ReceptionViewModel : ViewModelBase
 {
     private readonly ReceptionService _reception;
 
+    public IReadOnlyList<string> SearchFields { get; } = ["전체", "성명", "생년월일", "연락처", "차트번호"];
+
+    public string SelectedSearchField
+    {
+        get => GetValue<string>();
+        set => SetValue(value, OnSelectedSearchFieldChanged);
+    }
+
+    public string SearchToolTip
+    {
+        get => GetValue<string>();
+        set => SetValue(value);
+    }
+
     public string PatientKeyword
     {
         get => GetValue<string>();
@@ -56,10 +70,30 @@ public class ReceptionViewModel : ViewModelBase
 
         NewPatientBirth = new DateTime(1990, 1, 1);
         NewPatientGender = "M";
+        SelectedSearchField = "전체";
+        UpdateSearchToolTip();
 
         SearchPatientsCommand = new AsyncCommand(SearchPatientsAsync);
         RegisterPatientCommand = new AsyncCommand(RegisterPatientAsync);
         CreateVisitCommand = new AsyncCommand(CreateVisitAsync);
+    }
+
+    private void OnSelectedSearchFieldChanged()
+    {
+        PatientKeyword = string.Empty;
+        UpdateSearchToolTip();
+    }
+
+    private void UpdateSearchToolTip()
+    {
+        SearchToolTip = SelectedSearchField switch
+        {
+            "성명" => "환자 성명을 입력하세요. (예: 홍길동)",
+            "생년월일" => "생년월일을 입력하세요. (예: 1985-03-15 또는 19850315)",
+            "연락처" => "연락처를 입력하세요. (예: 010-1234-5678 또는 5678)",
+            "차트번호" => "차트번호 앞자리를 입력하세요. (예: P2026 또는 T2026)",
+            _ => "차트번호, 성명, 생년월일, 연락처 중 하나로 검색하세요."
+        };
     }
 
     public async Task LoadInitialAsync()
@@ -82,7 +116,7 @@ public class ReceptionViewModel : ViewModelBase
     private async Task SearchPatientsAsync()
     {
         Patients.Clear();
-        foreach (var p in await _reception.SearchPatientsAsync(PatientKeyword ?? string.Empty))
+        foreach (var p in await _reception.SearchPatientsAsync(PatientKeyword ?? string.Empty, SelectedSearchField))
             Patients.Add(p);
     }
 

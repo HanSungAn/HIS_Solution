@@ -14,7 +14,8 @@ public class ReceptionService(
     SessionContext session,
     AuditService audit)
 {
-    public Task<IEnumerable<Patient>> SearchPatientsAsync(string keyword) => patientRepo.SearchAsync(keyword);
+    public Task<IEnumerable<Patient>> SearchPatientsAsync(string keyword, string searchField = "전체")
+        => patientRepo.SearchAsync(keyword, searchField);
     public Task<IEnumerable<User>> GetDoctorsAsync() => userRepo.GetDoctorsAsync();
     public Task<IEnumerable<Visit>> GetTodayVisitsAsync(string? status = null, int? doctorId = null)
         => visitRepo.GetTodayVisitsAsync(status, doctorId);
