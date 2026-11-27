@@ -169,13 +169,13 @@ public class MainViewModel : ViewModelBase
         _countdownTimer.Stop();
     }
 
-    public async Task CleanupSessionOnCloseAsync()
+    public void CleanupSessionOnCloseSync()
     {
-        _sessionCheckTimer.Stop();
+        StopSessionTimer();
         try
         {
             if (_session.CurrentUser is not null)
-                await _authService.LogoutAsync();
+                Task.Run(() => _authService.LogoutAsync()).GetAwaiter().GetResult();
         }
         catch
         {

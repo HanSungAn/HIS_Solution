@@ -20,11 +20,11 @@ public partial class MainWindow : Window
             Close();
         };
         Loaded += async (_, _) => await _vm.LoadInitialDataAsync();
-        Closed += async (_, _) =>
+        Closed += (_, _) =>
         {
             _vm.StopSessionTimer();
             if (!IsLoggedOut)
-                await _vm.CleanupSessionOnCloseAsync();
+                _vm.CleanupSessionOnCloseSync();
         };
     }
 }

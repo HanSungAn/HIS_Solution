@@ -51,4 +51,15 @@ public class UserRepository(IDbConnectionFactory dbFactory)
         const string sql = "SELECT ActiveSessionToken FROM dbo.Users WHERE UserId = @UserId";
         return await conn.QuerySingleOrDefaultAsync<string?>(sql, new { UserId = userId });
     }
+
+    public async Task TouchSessionAsync(int userId, string sessionToken)
+    {
+        using var conn = dbFactory.CreateConnection();
+        const string sql = """
+            UPDATE dbo.Users
+            SET LastActiveAt = SYSDATETIME()
+            WHERE UserId = @UserId AND ActiveSessionToken = @Token
+            """;
+        await conn.ExecuteAsync(sql, new { UserId = userId, Token = sessionToken });
+    }
 }

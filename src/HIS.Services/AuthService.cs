@@ -21,8 +21,12 @@ public class AuthService(UserRepository userRepo, SessionContext session, AuditS
         if (!string.Equals(user.PasswordHash, hash, StringComparison.OrdinalIgnoreCase))
             return new LoginResult(false, false, null, "아이디 또는 비밀번호가 올바르지 않습니다.");
 
-        // 이미 활성 세션 토큰이 존재하고 강제 로그인이 아니면 중복 로그인 안내
-        if (!forceLogin && !string.IsNullOrEmpty(user.ActiveSessionToken))
+        // 이미 활성 세션 토큰이 존재하고 최근 30초 이내 하트비트가 살아있으면 중복 로그인으로 판단
+        // (강제 종료/비정상 종료된 세션은 30초 후 자동 만료 처리)
+        var isActiveHeartbeat = user.LastActiveAt.HasValue
+            && (DateTime.Now - user.LastActiveAt.Value).TotalSeconds <= 30;
+
+        if (!forceLogin && !string.IsNullOrEmpty(user.ActiveSessionToken) && isActiveHeartbeat)
         {
             return new LoginResult(false, true, user,
                 "이미 다른 곳에서 로그인 중인 계정입니다.\n기존 세션을 종료하고 새로 로그인하시겠습니까?");
@@ -72,6 +76,10 @@ public class AuthService(UserRepository userRepo, SessionContext session, AuditS
             return false;
 
         var dbToken = await userRepo.GetActiveSessionTokenAsync(session.CurrentUser.UserId);
-        return string.Equals(dbToken, session.CurrentSessionToken, StringComparison.Ordinal);
+        if (!string.Equals(dbToken, session.CurrentSessionToken, StringComparison.Ordinal))
+            return false;
+
+        await userRepo.TouchSessionAsync(session.CurrentUser.UserId, session.CurrentSessionToken);
+        return true;
     }
 }
